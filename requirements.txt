@@ -1,5 +1,6 @@
 flask
 huggingface_hub
 duckduckgo_search
+tavily-python
 python-dotenv
 gunicorn

@@ -14,11 +14,31 @@ HF_TOKEN = os.getenv('HF_TOKEN')
 if not HF_TOKEN:
     print("WARNING: HF_TOKEN not set. Create a .env file with your HuggingFace API key.")
     print("See .env.example for template.")
-    
+
 client = InferenceClient(api_key=HF_TOKEN)
+
+# Tavily client (optional; falls back to DuckDuckGo when TAVILY_API_KEY is not set)
+tavily_client = None
+TAVILY_API_KEY = os.getenv('TAVILY_API_KEY')
+if TAVILY_API_KEY:
+    try:
+        from tavily import TavilyClient
+        tavily_client = TavilyClient(api_key=TAVILY_API_KEY)
+        print("Tavily search enabled.")
+    except ImportError:
+        print("WARNING: tavily-python not installed. Falling back to DuckDuckGo.")
 
 def search_web(query):
     """Searches the live web for the latest info."""
+    # Use Tavily if available
+    if tavily_client:
+        try:
+            response = tavily_client.search(query, search_depth='advanced', max_results=4, topic='finance')
+            return "\n".join([f"Source {i+1}: {r['content']}" for i, r in enumerate(response['results'])])
+        except Exception as e:
+            print(f"Tavily Search Error: {e}. Falling back to DuckDuckGo.")
+
+    # Fallback to DuckDuckGo
     try:
         with DDGS() as ddgs:
             results = ddgs.text(query, max_results=4)
